@@ -224,7 +224,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;background:#
 .lyr.sync p{margin-right:5%}
 .lyr.sync.free p{filter:none;opacity:1}
 .lyr.sync p span{display:inline-block;transition:transform .45s cubic-bezier(.2,1.8,.4,1)}
-.lyr.sync p.now span{background:linear-gradient(90deg,#fff var(--p,0%),rgba(255,255,255,.5) calc(var(--p,0%) + 14%));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lyr.sync p.now span{background:linear-gradient(90deg,#fff var(--p,-14%),rgba(255,255,255,.5) calc(var(--p,-14%) + 14%));-webkit-background-clip:text;background-clip:text;color:transparent}
 .lyr.sync p.now span.ok{transform:translateY(-2.5px)}
 
 /* vídeo detrás del reproductor */
@@ -693,7 +693,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'){if($('.ann:not(.bye)'))retur
  if($('.ann:not(.bye)')||e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA/.test(e.target.tagName))return;const k=e.key.toLowerCase();
  if(k===' '){if(e.target.closest('button,a'))return;e.preventDefault();toggle()}else if(k==='arrowright'){e.preventDefault();seek(au.currentTime+5)}else if(k==='arrowleft'){e.preventDefault();seek(au.currentTime-5)}else if(k==='n')next();else if(k==='p')prev();else if(k==='m')mute();else if(k==='f')maxi()});
 ['play','pause','ended'].forEach(n=>au.addEventListener(n,()=>{state();vsync();times();save()}));au.addEventListener('ended',()=>{trackEnd();next(true)});
-let sv=0;au.addEventListener('timeupdate',()=>{track();times();vsync();if(document.hidden)follow();if(Date.now()-sv>4000){sv=Date.now();save()}});au.addEventListener('loadedmetadata',times);au.addEventListener('seeked',()=>{follow();times();vsync(true)});
+let sv=0;au.addEventListener('timeupdate',()=>{track();times();vsync();if(document.hidden)follow();if(Date.now()-sv>4000){sv=Date.now();save()}});au.addEventListener('loadedmetadata',times);au.addEventListener('seeked',()=>{follow();sing();times();vsync(true)});
 addEventListener('resize',()=>{draw();pills();vsrc()});addEventListener('pagehide',save);
 if('mediaSession'in navigator)for(const[k,f]of[['play',start],['pause',()=>au.pause()],['nexttrack',()=>next()],['previoustrack',prev],['seekto',d=>seek(d.seekTime)]])try{navigator.mediaSession.setActionHandler(k,f)}catch{}
 
@@ -711,11 +711,12 @@ const say=e=>{const m=oops(e);if(m)toast(m)};
 const route=()=>(location.hash||'#inicio').slice(1);
 
 async function socStart(L){stk=L.stickers||[];wrapOn=L.wrapped?.on!==false;if(!L.cloud&&!window.GIR_DEMO)return;cloud=true;NAV.push(['amigos','chat','Amigos']);[$('#nav'),$('#tabs')].forEach(n=>n.innerHTML='');document.body.classList.add('cloud');$('.top').insertAdjacentHTML('beforeend','<a class="avb" id="avb" href="#tu" aria-label="Tu cuenta"></a>');avatar();
- try{net=window.GIR_DEMO?demoNet(songs):(await import('./nube.js')).start(L.cloud)}catch(e){console.warn(e);netErr='No se ha podido cargar el sistema de cuentas. Recarga la página.';known=true;return socRender()}
+ try{net=window.GIR_DEMO?demoNet(songs):(await import('./nube.js?v=a690d867')).start(L.cloud)}catch(e){console.warn(e);netErr='No se ha podido cargar el sistema de cuentas. Recarga la página.';known=true;return socRender()}
  SORT.plays=['Más oídas',(a,b)=>(+plays[b.id]||0)-(+plays[a.id]||0)];hearPlays();
- net.onUser(async u=>{const was=me?.uid;if(playErr&&u)hearPlays();me=u;known=true;avatar();offFr?.();offFr=null;friends=[];stopChat();if(!u)return socRender();
-  offFr=net.watchFriends(gotFriends,say);flushPend();if(was!==u.uid)socRender();sumReady();setTimeout(()=>syncB(true),1500)},e=>{known=true;netErr=oops(e);socRender()})}
-let playErr=false,offPlays=null;function hearPlays(){playErr=false;offPlays?.();offPlays=net.watchPlays(p=>{plays=p;paintPlays()},e=>{playErr=true;offPlays=null;console.warn(e)})}
+ net.onUser(async u=>{const was=me?.uid;netErr='';stuck=false;if(playErr&&u)hearPlays();me=u;known=true;avatar();offFr?.();offFr=null;friends=[];stopChat();if(!u)return socRender();
+  offFr=net.watchFriends(gotFriends,say);flushPend();if(was!==u.uid)socRender();sumReady();setTimeout(()=>syncB(true),1500)},e=>{known=true;stuck=true;netErr=oops(e);console.warn(e);socRender()})}
+let stuck=false;const stuckCard=()=>`<div class="lgn glass"><h1>Tu cuenta no se ha podido abrir</h1><p class="warn">${esc(netErr)}</p><div class="acts" style="justify-content:center"><button class="btn pri" data-a="again">Reintentar</button><button class="btn" data-a="out">Cerrar sesión</button></div></div>`;
+let playErr=false,offPlays=null;function hearPlays(){playErr=false;offPlays?.();offPlays=null;try{offPlays=net.watchPlays(p=>{plays=p;paintPlays()},e=>{playErr=true;offPlays=null;console.warn(e)})}catch(e){playErr=true;console.warn(e)}}
 const nfc=n=>n>=1e6?(n/1e6).toFixed(1).replace('.',',')+' M':n>=1e4?(n/1e3).toFixed(n<1e5?1:0).replace('.',',')+' mil':nf(n);
 const plN=id=>+plays[id]||0,plT=id=>nf(plN(id))+(plN(id)===1?' reproducción':' reproducciones');
 function paintPlays(){$$('[data-pc]').forEach(e=>{const t=e.dataset.pf?plT(e.dataset.pc):nfc(plN(e.dataset.pc));if(e.textContent!==t){const was=e.textContent;e.textContent=t;if(was&&was!=='0'&&!RM)e.animate([{transform:'translateY(-7px)',opacity:.2},{transform:'none',opacity:1}],{duration:420,easing:SPR})}})}
@@ -768,7 +769,7 @@ async function summary(p,o){const P1=period(p,o),docs=await getStats(P1.ks),R={.
 const mins=s=>s<60&&s>0?'<1':nf(s/60);
 const barsH=b=>{const M=Math.max(...b.map(x=>x.v),1);return `<div class="brs" role="img" aria-label="Minutos por día">${b.map((x,i)=>`<div title="${esc(x.t)}: ${mins(x.v)} min"><i style="height:${Math.max(x.v?4:1.5,x.v/M*100)}%;--i:${i}" class="${x.v===M&&x.v>1?'mx':''}"></i><span>${x.l}</span></div>`).join('')}</div>`};
 const loginCard=t=>`<div class="lgn glass"><div class="vinyl spin run"><div class="lab"></div></div><h1>${t}</h1><p>Entra con tu cuenta de Google. Guardaremos tu nombre, tu foto y lo que escuches aquí para tus resúmenes. Tus amigos solo ven tu nombre, tu foto y lo que les envíes.</p>${netErr?`<p class="warn">${esc(netErr)}</p>`:''}<button class="btn pri" data-a="login" ${net?'':'disabled'}>Entrar con Google</button></div>`;
-function vTu(){if(!known)return'<div class="empty glass"><p>Cargando tu cuenta…</p></div>';if(!me)return loginCard('Tu música, con tus números');
+function vTu(){if(!known)return'<div class="empty glass"><p>Cargando tu cuenta…</p></div>';if(stuck&&!me)return stuckCard();if(!me)return loginCard('Tu música, con tus números');
  return `<section class="prof glass"><button class="phb" data-a="photo" aria-label="Cambiar foto de perfil">${face(me,'big')}<i>${ic('cam')}</i></button><div class="mi"><div class="nmr"><h1>${esc(me.name)}</h1>${badges(me,true)}</div><p>Código de amigo: <b class="cod">${esc(me.code)}</b></p><div class="acts"><button class="btn sm" data-a="invite">${ic('link')}Invitar a un amigo</button><button class="btn sm" data-a="acct">Ajustes de la cuenta</button></div></div></section>
  <div class="head"><h2 class="title sm">Tus reproducciones</h2><div class="tabs2 sorts" role="group" aria-label="Periodo"><i class="pill"></i>${[['w','Semana'],['m','Mes'],['t','Siempre']].map(([k,t])=>`<button data-a="per" data-k="${k}" class="${per===k?'on':''}" aria-pressed="${per===k}">${t}</button>`).join('')}</div></div><div id="stx">${vStats()}</div>`}
 function vStats(){const R=sinfo;if(!R)return'<div class="empty glass"><p>Contando reproducciones…</p></div>';if(R.err)return`<div class="empty glass"><p>${esc(R.err)}</p></div>`;
@@ -787,7 +788,7 @@ function vFriends(){const pend=friends.filter(f=>f.status==='pending'),okf=frien
  ${pend.map(f=>`<div class="fr">${face(f)}<div class="meta"><b>${esc(f.name)}</b><span>${f.mine?'Solicitud enviada':'Quiere ser tu amigo'}</span></div>${f.mine?`<button class="ib" data-a="fdrop" data-id="${esc(f.id)}" aria-label="Cancelar solicitud">${ic('x')}</button>`:`<button class="btn sm pri" data-a="fok" data-id="${esc(f.id)}">Aceptar</button><button class="ib" data-a="fdrop" data-id="${esc(f.id)}" aria-label="Rechazar">${ic('x')}</button>`}</div>`).join('')}
  ${okf.map(f=>`<a class="fr ${chat===f.id?'on':''}" href="#chat-${esc(f.id)}">${face(f)}<div class="meta"><b>${esc(f.name)}</b><span class="${unread(f)&&chat!==f.id?'nw':''}">${f.last?(f.last.from===me.uid&&!f.last.text.startsWith('Tú: ')?'Tú: ':'')+esc(f.last.text):'Saluda con una canción'}</span></div><small>${ago(f.last?.at)}</small>${unread(f)&&chat!==f.id?'<em class="bdg"></em>':''}</a>`).join('')}
  ${friends.length?'':'<p class="mut2" style="padding:10px 8px">Aún no tienes amigos aquí. Pídeles su código o mándales tu enlace.</p>'}<button class="btn sm" data-a="invite" style="margin:10px 6px">${ic('link')}Copiar mi enlace</button>`}
-function vAmigos(h){if(!known)return'<div class="empty glass"><p>Cargando tus amigos…</p></div>';if(!me)return loginCard(h.startsWith('amigo-')?'Te han invitado':'Habla de música con tus amigos');
+function vAmigos(h){if(!known)return'<div class="empty glass"><p>Cargando tus amigos…</p></div>';if(stuck&&!me)return stuckCard();if(!me)return loginCard(h.startsWith('amigo-')?'Te han invitado':'Habla de música con tus amigos');
  if(h.startsWith('amigo-'))return `<div class="lgn glass" id="invc"><p>Buscando a tu amigo…</p></div>`;const f=h.startsWith('chat-')&&friends.find(x=>x.id===h.slice(5)&&x.status==='ok');
  return `<div class="soc ${f?'open':''}"><aside class="glass scroll" id="fl"></aside><section class="glass ch">${f?`<header><a class="ib bk" href="#amigos" aria-label="Volver">${ic('back')}</a><button class="whb" data-a="who" data-uid="${esc(f.uid)}" aria-label="Ver el perfil de ${esc(f.name)}">${face(f)}</button><div class="meta"><div class="nmr"><b>${esc(f.name)}</b>${badges(f)}</div><span id="seenx"></span></div><button class="ib" data-a="fmore" data-id="${esc(f.id)}" aria-label="Opciones de amistad">${ic('more')}</button></header><div class="scroll" id="msgs" role="log" aria-live="polite"></div><div class="cpan" id="cpan" hidden></div>
  <form class="cmp" id="cmp"><button type="button" class="ib" data-a="cp" data-k="stk" aria-label="Stickers">${ic('smile')}</button><button type="button" class="ib" data-a="cp" data-k="song" aria-label="Recomendar una canción">${ic('music')}</button><button type="button" class="ib" data-a="cp" data-k="stat" aria-label="Compartir reproducciones">${ic('bars')}</button><input id="ctx" type="text" placeholder="Mensaje" aria-label="Mensaje" maxlength="1000" autocomplete="off"><button class="ib snd" aria-label="Enviar">${ic('send')}</button></form>`:`<div class="nochat"><div class="vinyl spin run"><div class="lab"></div></div><p>Elige un amigo para hablar, recomendar canciones y mandarle stickers.</p></div>`}</section></div>`}
@@ -845,7 +846,7 @@ function wrapAnn(){const w=wrap();if(!cloud||!wrapOn||!(w.soon||w.open)||!/^(#in
 async function openWrap(y,upto){try{const R=await summary('y',y);if(!R.n)return toast('No hay reproducciones guardadas de '+y);recap(R)}catch(e){say(e)}}
 
 Object.assign(A,{
- login(b){b.disabled=true;net.login().catch(say).finally(()=>b.disabled=false)},mclose:()=>annClose(),
+ login(b){b.disabled=true;net.login().catch(say).finally(()=>b.disabled=false)},mclose:()=>annClose(),again(){location.reload()},
  who(b){const u=b.dataset.uid;if($('.ann'))annClose();if(u===me.uid)return void modal(whoCard(me),'who');net.person(u).then(p=>p?modal(whoCard(p),'who'):toast('Esta cuenta ya no existe')).catch(say)},wplay(b){const id=b.dataset.id,l=recent().map(s=>s.id);annClose();if(cur?.id===id){if(au.paused)start();return}l.src=SELF;playFrom(l,l.indexOf(id))},
  photo(){if(!okUrl(me.photo).startsWith('data:'))return pickPhoto();modal(`${face(me,'big')}<h2>Tu foto</h2><div class="acts"><button class="btn pri" data-a="phpick">Elegir otra foto</button><button class="btn" data-a="phdel">Quitar esta foto</button></div>`)},phpick:()=>pickPhoto(),phdel(b){b.disabled=true;setPhoto(null).then(annClose).catch(e=>{b.disabled=false;say(e)})},
  phsave(b){b.disabled=true;const c=document.createElement('canvas');c.width=c.height=192;phDraw(c);let q=.86,d;do{d=c.toDataURL('image/jpeg',q);q-=.12}while(d.length>29000&&q>.2);setPhoto(d).then(()=>{annClose();toast('Foto guardada')}).catch(e=>{b.disabled=false;say(e)})},
